@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="step-neuron/step-neuron.vcxproj" />
+  <Project Path="step-neuron/step-neuron.vcxproj" Id="4a97b4c1-1ad1-4219-b968-7d4515dbd60a" />
 </Solution>

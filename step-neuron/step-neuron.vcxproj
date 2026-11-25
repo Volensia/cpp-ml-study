@@ -141,6 +141,12 @@
   <ItemGroup>
     <ClCompile Include="step-neuron.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="test_data_and.txt" />
+    <Text Include="test_data_or.txt" />
+    <Text Include="test_data_not.txt" />
+    <Text Include="test_data_xor.txt" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
