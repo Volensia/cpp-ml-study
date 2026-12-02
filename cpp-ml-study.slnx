@@ -3,5 +3,6 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="perceptron/perceptron.vcxproj" Id="d42dd21b-8fb6-475a-a11d-0c03fe6cb8d5" />
   <Project Path="step-neuron/step-neuron.vcxproj" Id="4a97b4c1-1ad1-4219-b968-7d4515dbd60a" />
 </Solution>
