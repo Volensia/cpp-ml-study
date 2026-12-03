@@ -3,6 +3,7 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="perceptron/perceptron.vcxproj" Id="d42dd21b-8fb6-475a-a11d-0c03fe6cb8d5" />
-  <Project Path="step-neuron/step-neuron.vcxproj" Id="4a97b4c1-1ad1-4219-b968-7d4515dbd60a" />
+  <Project Path="03 gradient descent/03 gradient descent.vcxproj" Id="b99594c4-68f5-4b7c-8139-e4f25b369ff0" />
+  <Project Path="02 perceptron/perceptron.vcxproj" Id="d42dd21b-8fb6-475a-a11d-0c03fe6cb8d5" />
+  <Project Path="01 step-neuron/step-neuron.vcxproj" Id="4a97b4c1-1ad1-4219-b968-7d4515dbd60a" />
 </Solution>
