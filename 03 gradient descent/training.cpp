@@ -1,10 +1,12 @@
+#include "training.h"
+
 #include <iostream>
 #include <fstream>
-#include <numeric>
 #include <string>
+#include <numeric>
+#include <vector>
+#include <stdexcept>
 using namespace std;
-
-#include "training.h"
 
 /* cout << step_neuron */
 ostream& operator<<(ostream& os, const step_neuron& n) {
@@ -20,7 +22,7 @@ ostream& operator<<(ostream& os, const step_neuron& n) {
     does NOT print variables "neuron" and "epochs"; ends with new line */
 ostream& operator<<(ostream& os, const training_data& d) {
     os << d.name << ' ' << d.n << ' ' << d.nx << ' ' << endl;
-    for (int i = 0; i < d.n; i++) {
+    for (size_t i = 0; i < d.n; i++) {
         os << "{ ";
         for (double xi : d.xs[i])
             os << xi << ' ';
@@ -32,23 +34,23 @@ ostream& operator<<(ostream& os, const training_data& d) {
 training_data load_training_data(const string& file_name, bool debug) {
     ifstream test_data("tests/" + file_name);
     if (!test_data.is_open())
-        throw("Cannot open " + file_name);
+        throw runtime_error("Cannot open " + file_name);
 
     training_data d;
     if (!(test_data >> d.n >> d.nx))
-        throw("Cannot find n");
+        throw runtime_error("Cannot find n");
     d.name = file_name;
 
-    for (int i = 0; i < d.n; i++) {
+    for (size_t i = 0; i < d.n; i++) {
         vector<double> x; bool y; double xin;
-        for (int i2 = 0; i2 < d.nx; i2++) {
+        for (size_t i2 = 0; i2 < d.nx; i2++) {
             if (!(test_data >> xin))
-                throw("Cannot find test #" + to_string(i + 1) + ".x[" + to_string(i2 + 1) + "]");
+                throw runtime_error("Cannot find test #" + to_string(i + 1) + ".x[" + to_string(i2 + 1) + "]");
             x.push_back(xin);
         }
         d.xs.push_back(x);
         if (!(test_data >> y))
-            throw("Cannot find test #" + to_string(i + 1) + ".y");
+            throw runtime_error("Cannot find test #" + to_string(i + 1) + ".y");
         d.ys.push_back(y);
     }
     test_data.close();
@@ -75,7 +77,7 @@ static int training_step(step_neuron& n, const vector<double>& x, bool y, double
     bool prediction = inner_product(n.w.begin(), n.w.end(), x.begin(), n.b) > 0;
     int e = int(y) - prediction;
     size_t size = n.w.size();
-    for (int i = 0; i < size; i++)
+    for (size_t i = 0; i < size; i++)
         n.w[i] += e * eta * x[i];
     n.b += e * eta;
 
@@ -91,14 +93,14 @@ static int training_step(step_neuron& n, const vector<double>& x, bool y, double
 
 bool training_loop(training_data &d, double eta, int max_epochs, bool debug) {
     if (d.neuron.w.size() != d.nx)
-        throw("Training weights and input vectors sizes mismatch for " + d.name);
+        throw runtime_error("Training weights and input vectors sizes mismatch for " + d.name);
 
     // one loop = one epoch
     while (max_epochs-- > 0) {
         d.epochs++;
         if (debug) cout << "Epochs left: " << max_epochs << endl;
         bool success = true; int e;
-        for (int i2 = 0; i2 < d.n; i2++) {
+        for (size_t i2 = 0; i2 < d.n; i2++) {
             e = training_step(d.neuron, d.xs[i2], d.ys[i2], eta, debug);
             success &= (e == 0);
         }
