@@ -29,7 +29,8 @@ int main() {
     for (size_t i = 0; i < n; i++) {
         bool success;
         try {
-            success = training_loop(training_dataset[i], /*eta*/.05, /*max_epochs*/100, true);
+            success = training_loop(training_dataset[i],
+                /*eta*/.05, /*min_error*/1e-6, /*max_epoch*/1000, /*debug*/false, /*gradient_test*/true);
         }
         catch (const runtime_error& e) {
             cerr << e.what();

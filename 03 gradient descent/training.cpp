@@ -4,7 +4,9 @@
 #include <fstream>
 #include <string>
 #include <numeric>
+#include <algorithm>
 #include <vector>
+#include <cstdlib>
 #include <stdexcept>
 using namespace std;
 
@@ -63,30 +65,116 @@ training_data load_training_data(const string& file_name, bool debug) {
     return d;
 }
 
-/* neuron: (x = input, y = output; w = weight, b = bias)
-    ŷ = w→ · x→ + b;
-   learning rule: (ŷ = perceptron prediction, e = error, η = learning rate)
-    e = y - ŷ
-   returns: e
-*/
-static double training_step(neuron& n, const vector<double>& x, double y, bool debug = false) {
-    // ŷ = w→ · x→ + b;
-    double prediction = inner_product(n.w.begin(), n.w.end(), x.begin(), n.b);
-    double e = y - prediction;
 
-    if (debug) {
-        cout << "Input: { ";
-        for (double i : x)
-            cout << i << ' ';
-        cout << "}" << endl << "Expected " << y << ", predicted " << prediction;
-        cout << ", error " << e << endl;
+/* verifies the gradient from solving the partial derivative by taking a tiny step h at weight i
+* (bias is represented by i = d.nx)
+*/
+static bool test_gradient(training_data& d, size_t i, double ans, bool debug = false, double h = 1e-5, double threshold = 1e-6) {
+    if (i > d.nx) // invalid argument
+        return false;
+
+    double plus, minus;
+    if (i == d.nx) {
+        double ref = d.training_neuron.b;
+        d.training_neuron.b = ref + h;
+        plus = training_step(d);
+        d.training_neuron.b = ref - h;
+        minus = training_step(d);
+        d.training_neuron.b = ref;
     }
-    return e;
+    else {
+        double ref = d.training_neuron.w[i];
+        d.training_neuron.w[i] = ref + h;
+        plus = training_step(d);
+        d.training_neuron.w[i] = ref - h;
+        minus = training_step(d);
+        d.training_neuron.w[i] = ref;
+    }
+    
+    double diff = (plus - minus) / (h * 2);
+    if (debug) cout << "Gradient test: " << diff << "(" << plus << "-" << minus << ")"
+        << ", expected: " << ans << endl;
+
+    return abs((diff - ans) / max(diff, ans)) < threshold;
 }
 
-/* TODO
+/* neuron: (x = input, y = output; w = weight, b = bias)
+    ŷ = w→ · x→ + b;
+   learning rule: (ŷ = prediction, e = error)
+    e = ŷ - y
+   returns: mean squared error
+    L = 1/n * Σ(e^2)
+
+* L = loss, n = size of training data, η = learning rate
+* update rule:
+*   w_i -= η * ∂L/∂w_i
+*   b -= η * ∂L/∂b
+* partial derivatives:
+*   ∂L/∂w_i = 1/n (mean) * Σ(∂/∂w(e^2))
+*           = 1/n * Σ(2e * ∂/∂w(w→ · x→ + b - y))
+*           = 2/n (mean squared) * Σ(e * x_i)
+*   ∂L/∂b = 2/n * Σ(e)
 */
-bool training_loop(training_data &d, double eta, int max_epochs, bool debug) {
+double training_step(training_data& d, bool update, double eta, bool debug, bool gradient_test) {
+    double l = 0, e, e_sum = 0;
+    vector<double> e_weighted(d.nx, 0);
+
+    for (size_t i2 = 0; i2 < d.n; i2++) {
+        double prediction = inner_product(d.training_neuron.w.begin(), d.training_neuron.w.end(),
+            d.xs[i2].begin(), d.training_neuron.b);
+        e = prediction - d.ys[i2];
+        if (debug) {
+            cout << "Input: { ";
+            for (double i : d.xs[i2])
+                cout << i << ' ';
+            cout << "}" << endl << "Expected " << d.ys[i2] << ", predicted " << prediction;
+            cout << ", error " << e << endl;
+        }
+        l += e * e;
+
+        // only calculate e_sum and e_weighted if weights need updating
+        if (update) {
+            e_sum += e;
+            for (size_t i = 0; i < d.nx; i++) { // find weighted error for each neuron input weight
+                e_weighted[i] += e * d.xs[i2][i];
+            }
+        }
+    }
+
+    // update neuron through gradient descent
+    if (update) {
+        double dl_db = e_sum * (2.0 / d.n);
+        if (gradient_test) {
+            if (!test_gradient(d, d.nx, dl_db, debug)) {
+                if (debug)
+                    cout << "Gradient test failed at bias; file name: " << d.name << endl;
+                else
+                    throw runtime_error("Gradient test failed at bias; file name: " + d.name);
+            }
+        }
+        for (size_t i = 0; i < d.nx; i++) {
+            double dl_dw = e_weighted[i] * (2.0 / d.n);
+            if (gradient_test) {
+                if (!test_gradient(d, i, dl_dw, debug)) {
+                    if (debug)
+                        cout << "Gradient test failed at weight #" << i
+                            << "; file name: " << d.name << endl;
+                    else
+                        throw runtime_error("Gradient test failed at weight #" + to_string(i)
+                            + "; file name: " + d.name);
+                }
+            }
+            d.training_neuron.w[i] -= eta * dl_dw;
+        }
+        d.training_neuron.b -= eta * dl_db;
+
+        if (debug) cout << "Updated neuron: " << d.training_neuron << endl;
+    }
+
+    return l / d.n;
+}
+
+bool training_loop(training_data& d, double eta, double min_error, int max_epochs, bool debug, bool gradient_test) {
     if (d.training_neuron.w.size() != d.nx)
         throw runtime_error("Training weights and input vectors sizes mismatch for " + d.name);
     if (d.n <= 0)
@@ -97,31 +185,12 @@ bool training_loop(training_data &d, double eta, int max_epochs, bool debug) {
         d.epochs++;
         if (debug) cout << "Epochs left: " << max_epochs << endl;
 
-        vector<double> errors, weighted_errors; // size n and nx respectively
-        double l = 0, error_sum = 0; // l: mean squared error; error_sum: simple sum of errors
-        for (size_t i2 = 0; i2 < d.n; i2++) {
-            double e = training_step(d.training_neuron, d.xs[i2], d.ys[i2], debug);
-            errors.push_back(e);
-            l += e * e;
-            error_sum += e;
-            for (size_t i = 0; i < d.nx; i++) { // find weighted error for each neuron input weight
-                double error_product = e * d.xs[i2][i];
-                if (weighted_errors.size() < d.nx)
-                    weighted_errors.push_back(error_product);
-                else
-                    weighted_errors[i] += error_product;
-            }
+        double l = training_step(d, true, eta, debug, gradient_test);
+        if (l <= min_error) { // stop training
+            if (!debug && gradient_test) cout << "Gradient test passed" << endl;
+            return true;
         }
-        l /= d.n;
-        if (l == 0)
-            return true; // stop training
-
-        // update neuron through gradient descent
-        for (size_t i = 0; i < d.nx; i++) {
-            d.training_neuron.w[i] += eta * weighted_errors[i] * (2.0 / d.n);
-        }
-        d.training_neuron.b += eta * error_sum * (2.0 / d.n);
-        if (debug) cout << "Updated neuron: " << d.training_neuron << endl;
     }
+    if (!debug && gradient_test) cout << "Gradient test passed" << endl;
     return false;
 }
