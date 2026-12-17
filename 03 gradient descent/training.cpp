@@ -95,7 +95,8 @@ static bool test_gradient(training_data& d, size_t i, double ans, bool debug = f
     if (debug) cout << "Gradient test: " << diff << "(" << plus << "-" << minus << ")"
         << ", expected: " << ans << endl;
 
-    return abs((diff - ans) / max(diff, ans)) < threshold;
+    double comp = max(abs(diff), abs(ans));
+    return comp == 0 || abs((diff - ans) / comp) < threshold;
 }
 
 /* neuron: (x = input, y = output; w = weight, b = bias)
@@ -115,7 +116,7 @@ static bool test_gradient(training_data& d, size_t i, double ans, bool debug = f
 *           = 2/n (mean squared) * Σ(e * x_i)
 *   ∂L/∂b = 2/n * Σ(e)
 */
-double training_step(training_data& d, bool update, double eta, bool debug, bool gradient_test) {
+double training_step(training_data& d, bool gradient_test, bool update, double eta, bool debug) {
     double l = 0, e, e_sum = 0;
     vector<double> e_weighted(d.nx, 0);
 
@@ -132,8 +133,8 @@ double training_step(training_data& d, bool update, double eta, bool debug, bool
         }
         l += e * e;
 
-        // only calculate e_sum and e_weighted if weights need updating
-        if (update) {
+        // only calculate e_sum and e_weighted if needed
+        if (update || gradient_test) {
             e_sum += e;
             for (size_t i = 0; i < d.nx; i++) { // find weighted error for each neuron input weight
                 e_weighted[i] += e * d.xs[i2][i];
@@ -141,9 +142,10 @@ double training_step(training_data& d, bool update, double eta, bool debug, bool
         }
     }
 
-    // update neuron through gradient descent
-    if (update) {
+    // update neuron through gradient descent / test gradient formula
+    if (update || gradient_test) {
         double dl_db = e_sum * (2.0 / d.n);
+        vector<double> w;
         if (gradient_test) {
             if (!test_gradient(d, d.nx, dl_db, debug)) {
                 if (debug)
@@ -164,11 +166,14 @@ double training_step(training_data& d, bool update, double eta, bool debug, bool
                             + "; file name: " + d.name);
                 }
             }
-            d.training_neuron.w[i] -= eta * dl_dw;
+            if (update)
+                w.push_back(d.training_neuron.w[i] - eta * dl_dw);
         }
-        d.training_neuron.b -= eta * dl_db;
-
-        if (debug) cout << "Updated neuron: " << d.training_neuron << endl;
+        if (update) {
+            d.training_neuron.w = w;
+            d.training_neuron.b -= eta * dl_db;
+            if (debug) cout << "Updated neuron: " << d.training_neuron << endl;
+        }
     }
 
     return l / d.n;
@@ -185,7 +190,7 @@ bool training_loop(training_data& d, double eta, double min_error, int max_epoch
         d.epochs++;
         if (debug) cout << "Epochs left: " << max_epochs << endl;
 
-        double l = training_step(d, true, eta, debug, gradient_test);
+        double l = training_step(d, gradient_test, true, eta, debug);
         if (l <= min_error) { // stop training
             if (!debug && gradient_test) cout << "Gradient test passed" << endl;
             return true;

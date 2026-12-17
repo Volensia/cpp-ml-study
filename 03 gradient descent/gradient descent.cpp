@@ -30,7 +30,7 @@ int main() {
         bool success;
         try {
             success = training_loop(training_dataset[i],
-                /*eta*/.05, /*min_error*/1e-6, /*max_epoch*/1000, /*debug*/false, /*gradient_test*/true);
+                /*eta*/.05, /*min_error*/1e-6, /*max_epoch*/1000, /*debug*/false);
         }
         catch (const runtime_error& e) {
             cerr << e.what();
