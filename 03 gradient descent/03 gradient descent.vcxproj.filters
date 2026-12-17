@@ -28,9 +28,6 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="tests\test_data_and.txt" />
-    <Text Include="tests\test_data_not.txt" />
-    <Text Include="tests\test_data_or.txt" />
-    <Text Include="tests\test_data_xor.txt" />
+    <Text Include="tests\y=2x+1.txt" />
   </ItemGroup>
 </Project>

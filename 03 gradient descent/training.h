@@ -4,22 +4,22 @@
 #include <vector>
 #include <climits>
 
-struct step_neuron {
+struct neuron {
     std::vector<double> w; // weight
     double b = 0; // bias
 };
-std::ostream& operator<<(std::ostream& os, const step_neuron& n);
+std::ostream& operator<<(std::ostream& os, const neuron& n);
 
 struct training_data {
     std::string name;
-    size_t n = 0, nx = 0; // n = size of data, nx = size of the step neuron input
-    std::vector<std::vector<double>> xs; // step neuron input vectors (plural of x)
-    std::vector<bool> ys; // expected output (plural of y)
+    size_t n = 0, nx = 0; // n = size of data, nx = size of the neuron input
+    std::vector<std::vector<double>> xs; // neuron input vectors (plural of x)
+    std::vector<double> ys; // expected output (plural of y)
 
-    step_neuron neuron;
+    neuron training_neuron;
     int epochs = 0;
 };
-/* does NOT print variables "neuron" and "epochs"; ends with new line */
+/* does NOT print variables "training_neuron" and "epochs"; ends with new line */
 std::ostream& operator<<(std::ostream& os, const training_data& d);
 
 /* loads training data by file name */

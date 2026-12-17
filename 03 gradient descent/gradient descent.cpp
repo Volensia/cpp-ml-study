@@ -8,10 +8,7 @@ using namespace std;
 
 int main() {
     vector<string> file_names = {
-        "test_data_and.txt",
-        "test_data_or.txt",
-        "test_data_not.txt",
-        "test_data_xor.txt",
+        "y=2x+1.txt",
     };
 
     // load data
@@ -32,14 +29,14 @@ int main() {
     for (size_t i = 0; i < n; i++) {
         bool success;
         try {
-            success = training_loop(training_dataset[i], 1, 20);
+            success = training_loop(training_dataset[i], /*eta*/.05, /*max_epochs*/100, true);
         }
         catch (const runtime_error& e) {
             cerr << e.what();
             return 1;
         }
-        cout << training_dataset[i].name << ": training " << (success ? "succeeded" : "failed")
+        cout << training_dataset[i].name << ": training " << (success ? "completed" : "incomplete")
             << " after " << training_dataset[i].epochs << " epochs; final weights: " << endl;
-        cout << training_dataset[i].neuron << "\n\n";
+        cout << training_dataset[i].training_neuron << "\n\n";
     }
 }
