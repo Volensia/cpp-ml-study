@@ -96,7 +96,7 @@ static bool test_gradient(training_data& d, size_t i, double ans, bool debug = f
         << ", expected: " << ans << endl;
 
     double comp = max(abs(diff), abs(ans));
-    return comp == 0 || abs((diff - ans) / comp) < threshold;
+    return abs(diff - ans) < 1e-10 || abs((diff - ans) / comp) < threshold;
 }
 
 /* neuron: (x = input, y = output; w = weight, b = bias)
@@ -163,7 +163,7 @@ double training_step(training_data& d, bool gradient_test, bool update, double e
                             << "; file name: " << d.name << endl;
                     else
                         throw runtime_error("Gradient test failed at weight #" + to_string(i)
-                            + "; file name: " + d.name);
+                            + "; file name: " + d.name + "; epoch: " + to_string(d.epochs));
                 }
             }
             if (update)

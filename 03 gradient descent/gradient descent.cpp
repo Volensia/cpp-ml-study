@@ -32,7 +32,7 @@ int main() {
         bool success;
         try {
             success = training_loop(training_dataset[i],
-                /*eta*/.01, /*min_error*/1e-6, /*max_epoch*/10000, /*debug*/false);
+                /*eta*/.01, /*min_error*/1e-6, /*max_epoch*/10000, /*debug*/false, true);
         }
         catch (const runtime_error& e) {
             cerr << e.what();
