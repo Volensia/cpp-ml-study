@@ -9,6 +9,8 @@ using namespace std;
 int main() {
     vector<string> file_names = {
         "y=2x+1.txt",
+        "y = 3x_1 - 2x_2 + 5.txt",
+        "y = 3x^2 + 5x + 2.txt",
     };
 
     // load data
@@ -30,7 +32,7 @@ int main() {
         bool success;
         try {
             success = training_loop(training_dataset[i],
-                /*eta*/.05, /*min_error*/1e-6, /*max_epoch*/1000, /*debug*/false);
+                /*eta*/.01, /*min_error*/1e-6, /*max_epoch*/10000, /*debug*/false);
         }
         catch (const runtime_error& e) {
             cerr << e.what();
